@@ -1,9 +1,19 @@
+# Segredos locais
 .env
 .env.*
 !.env.example
 Dados/.env
 Dados/.env.*
-.venv/
+Config/.env
+Config/.env.*
+
+# Ambiente e arquivos gerados
+Sistema/ambiente/
+Sistema/logs/
 __pycache__/
 *.py[cod]
-bankDEV.log
+*.class
+
+# Editor
+.vscode/
+.idea/

@@ -340,8 +340,10 @@ def atualizar_arquivo_remoto(nome_arquivo):
         )
 
         if resposta.status_code == 404:
-            SHAS_REMOTOS[nome_arquivo] = None
-            dados_remotos = []
+            return False, (
+                f"GitHub retornou 404 ao ler {nome_arquivo}. O arquivo existe no servidor; "
+                "verifique se o token tem Contents: Read and write no repositorio privado."
+            )
         else:
             resposta.raise_for_status()
             remoto = resposta.json()

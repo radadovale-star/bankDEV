@@ -35,7 +35,9 @@ jobs:
           python -m pip install -r Config/requirements.txt pyinstaller
           New-Item -ItemType Directory -Force build/input | Out-Null
           python -m PyInstaller --noconfirm --clean --onedir --console --name bankdev-python --distpath build/python-dist App/Python/Src.py
-          Copy-Item -Recurse build/python-dist/bankdev-python build/input/python-runtime
+          New-Item -ItemType Directory -Force build/input/python-runtime | Out-Null
+          Copy-Item -Path build/python-dist/bankdev-python/* -Destination build/input/python-runtime -Recurse -Force
+          if (!(Test-Path build/input/python-runtime/bankdev-python.exe)) { throw "Python runtime executable was not placed at the expected path" }
       - name: Compile Java
         shell: pwsh
         run: |

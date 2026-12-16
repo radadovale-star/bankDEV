@@ -23,7 +23,9 @@ O bankDEV e um projeto educacional para praticar Java Swing, Python, JSON e inte
 
 ## Como abrir
 
-No Windows, execute **main.py** para iniciar o aplicativo. O inicializador prepara o ambiente Python, instala as dependencias e compila a interface Java quando necessario.
+**Versao Windows:** baixe `bankDEV-Setup.exe` nos artefatos da ultima execucao bem-sucedida do workflow **Build bankDEV for Windows** (GitHub → Actions). O instalador inclui o runtime Java e o worker Python com suas dependencias; nao exige Java ou Python previamente instalados.
+
+**Modo desenvolvimento:** execute `main.py` para iniciar o aplicativo. O inicializador prepara o ambiente Python, instala as dependencias e compila a interface Java quando necessario.
 
 O inicializador:
 1. Cria um ambiente Python isolado em `Sistema/ambiente`.
@@ -41,7 +43,7 @@ O repositorio remoto e `radadovale-star/bankDEV_Servidor`. Para sincronizar, con
 BANKDEV_GITHUB_TOKEN=COLE_SEU_TOKEN_AQUI
 ```
 
-O token precisa ter permissao **Contents: Read and write** no repositorio privado. Nunca coloque o token diretamente no codigo, em arquivos enviados ao GitHub ou em uma distribuicao publica do aplicativo.
+O token precisa ter permissao **Contents: Read and write** no repositorio privado. Na versao instalada, guarde-o em `%APPDATA%/bankDEV/Dados/.env`. No modo desenvolvimento, use `Dados/.env`. Nunca coloque o token diretamente no codigo, em arquivos enviados ao GitHub ou dentro do instalador.
 
 Se o token estiver ausente, o programa informa que esta trabalhando apenas com os dados locais. Se o GitHub recusar o acesso, a mensagem agora diferencia token invalido, falta de permissao e repositorio inacessivel.
 

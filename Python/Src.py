@@ -288,6 +288,7 @@ def transferir_pix_simulado(usuario_id, destinatario_nome, valor):
 # Guarda o SHA recebido do GitHub para evitar sobrescrever
 # uma versao remota que mudou depois do download.
 SHAS_REMOTOS = {}
+DADOS_LOCAIS_PENDENTES = set()
 
 
 def headers_github():
@@ -298,8 +299,33 @@ def headers_github():
     }
 
 
+def diagnosticar_acesso_github():
+    """Confirma se o token consegue acessar o repositorio privado."""
+    if not TOKEN:
+        return False, "Token BANKDEV_GITHUB_TOKEN nao encontrado. Configure-o no .env."
+
+    try:
+        resposta = requests.get(
+            f"https://api.github.com/repos/{REPOSITORIO}",
+            headers=headers_github(),
+            timeout=15
+        )
+
+        if resposta.status_code == 401:
+            return False, "Token invalido ou expirado (HTTP 401)."
+        if resposta.status_code == 403:
+            return False, "GitHub recusou o acesso (HTTP 403). Verifique permissoes e limites da API."
+        if resposta.status_code == 404:
+            return False, "Repositorio privado nao encontrado para este token (HTTP 404). Confira o nome do repositorio e a permissao Contents."
+        resposta.raise_for_status()
+        return True, "Token aceito e repositorio acessivel."
+
+    except requests.RequestException as erro:
+        return False, f"Nao foi possivel validar o token: {erro}"
+
+
 def atualizar_arquivo_remoto(nome_arquivo):
-    """Baixa o JSON remoto e atualiza a copia local."""
+    """Baixa o JSON remoto sem apagar dados locais ainda nao enviados."""
     if not TOKEN:
         return True, "Modo local: token nao configurado."
 
@@ -315,38 +341,63 @@ def atualizar_arquivo_remoto(nome_arquivo):
 
         if resposta.status_code == 404:
             SHAS_REMOTOS[nome_arquivo] = None
-            return True, f"{nome_arquivo} ainda nao existe no servidor."
+            dados_remotos = []
+        else:
+            resposta.raise_for_status()
+            remoto = resposta.json()
 
-        resposta.raise_for_status()
-        remoto = resposta.json()
+            if remoto.get("encoding") != "base64":
+                return False, f"Formato inesperado em {nome_arquivo}."
 
-        if remoto.get("encoding") != "base64":
-            return False, f"Formato inesperado em {nome_arquivo}."
+            conteudo = base64.b64decode(remoto["content"]).decode("utf-8")
+            dados_remotos = json.loads(conteudo)
+            if not isinstance(dados_remotos, list):
+                return False, f"{nome_arquivo} remoto nao contem uma lista JSON."
+            SHAS_REMOTOS[nome_arquivo] = remoto["sha"]
 
-        conteudo = base64.b64decode(remoto["content"]).decode("utf-8")
-        dados = json.loads(conteudo)
+        caminho_local = PASTA_DADOS / nome_arquivo
+        dados_locais = carregar_json(nome_arquivo) if caminho_local.exists() else []
 
-        if not isinstance(dados, list):
-            return False, f"{nome_arquivo} remoto nao contem uma lista JSON."
+        # Se o servidor esta vazio, preserva os dados locais para recupera-los.
+        if not dados_remotos and dados_locais:
+            DADOS_LOCAIS_PENDENTES.add(nome_arquivo)
+            return True, f"{nome_arquivo}: dados locais preservados para sincronizacao."
 
-        salvar_json(nome_arquivo, dados)
-        SHAS_REMOTOS[nome_arquivo] = remoto["sha"]
-
+        salvar_json(nome_arquivo, dados_remotos)
         return True, f"{nome_arquivo} baixado do servidor."
 
     except (requests.RequestException, ValueError, KeyError) as erro:
+        detalhe = ""
+        if isinstance(erro, requests.HTTPError) and erro.response is not None:
+            try:
+                detalhe = erro.response.json().get("message", "")
+            except ValueError:
+                detalhe = erro.response.text[:300]
+        if detalhe:
+            return False, f"Falha ao baixar {nome_arquivo}: {erro}. GitHub: {detalhe}"
         return False, f"Falha ao baixar {nome_arquivo}: {erro}"
 
 
 def atualizar_dados_remotos():
-    """Atualiza os dois arquivos locais antes de cada operacao."""
+    """Valida o token, atualiza os JSON e recupera dados locais pendentes."""
     if not TOKEN:
         return True, "Token nao configurado; usando dados locais."
+
+    ok, mensagem = diagnosticar_acesso_github()
+    if not ok:
+        return False, mensagem
 
     for nome_arquivo in (ARQUIVO_USUARIOS, ARQUIVO_CONTAS):
         ok, mensagem = atualizar_arquivo_remoto(nome_arquivo)
         if not ok:
             return False, mensagem
+
+    # Se os arquivos remotos estavam vazios, envia os dados locais preservados.
+    for nome_arquivo in tuple(DADOS_LOCAIS_PENDENTES):
+        ok, mensagem = sincronizar_arquivo(nome_arquivo)
+        if not ok:
+            return False, f"Dados locais preservados, mas o envio falhou: {mensagem}"
+        DADOS_LOCAIS_PENDENTES.discard(nome_arquivo)
 
     return True, "Dados atualizados do servidor."
 
@@ -393,6 +444,14 @@ def sincronizar_arquivo(nome_arquivo):
         return True, f"{nome_arquivo} sincronizado com o GitHub."
 
     except requests.RequestException as erro:
+        detalhe = ""
+        if isinstance(erro, requests.HTTPError) and erro.response is not None:
+            try:
+                detalhe = erro.response.json().get("message", "")
+            except ValueError:
+                detalhe = erro.response.text[:300]
+        if detalhe:
+            return False, f"Falha ao enviar {nome_arquivo}: {erro}. GitHub: {detalhe}"
         return False, f"Falha ao enviar {nome_arquivo}: {erro}"
 
 
@@ -410,7 +469,18 @@ def sincronizar_github():
 
 
 def mensagem_pos_operacao():
-    mensagens = sincronizar_github()
+    if not TOKEN:
+        return "AVISO: token ausente; alteracoes salvas somente neste computador."
+
+    mensagens = []
+    for nome_arquivo in (ARQUIVO_USUARIOS, ARQUIVO_CONTAS):
+        ok, mensagem = sincronizar_arquivo(nome_arquivo)
+        mensagens.append(mensagem)
+        if not ok:
+            mensagens.append(
+                "Os dados continuam salvos localmente. Corrija o acesso ao GitHub e tente novamente."
+            )
+            break
     return " ".join(mensagens)
 
 

@@ -4,7 +4,7 @@
 #define MyAppExeName "bankDEV.exe"
 
 [Setup]
-AppId={{A0D9B37D-8D1C-4D44-9A74-BA4E1C4BDEV1}
+AppId={{A0D9B37D-8D1C-4D44-9A74-BA4E1C4BDE01}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppPublisher={#MyAppPublisher}

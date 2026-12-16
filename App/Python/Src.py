@@ -18,7 +18,7 @@ from dotenv import load_dotenv
 # =========================================================
 
 PASTA_PROJETO = Path(__file__).resolve().parents[2]
-PASTA_DADOS = PASTA_PROJETO / "Dados"
+PASTA_DADOS = Path(os.environ.get("BANKDEV_DATA_DIR", PASTA_PROJETO / "Dados")).expanduser().resolve()
 
 ARQUIVO_USUARIOS = "Users.json"
 ARQUIVO_CONTAS = "contas.json"
@@ -31,8 +31,8 @@ PASTA_DADOS.mkdir(parents=True, exist_ok=True)
 
 # O token fica localmente em Dados/.env (ou, opcionalmente, na raiz).
 # Nenhum token real deve ser versionado no Git.
-load_dotenv(PASTA_PROJETO / ".env")
-load_dotenv(PASTA_DADOS / ".env", override=False)
+load_dotenv(PASTA_DADOS / ".env")
+load_dotenv(PASTA_PROJETO / ".env", override=False)
 TOKEN = os.getenv("BANKDEV_GITHUB_TOKEN")
 
 

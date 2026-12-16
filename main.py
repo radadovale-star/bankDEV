@@ -103,16 +103,21 @@ class Launcher:
                 raise RuntimeError("O Java nao foi encontrado. Instale um JRE ou JDK.")
 
             self.root.after(0, lambda: self.update("Abrindo o bankDEV...", "Tudo pronto."))
+            arquivo_log = (ROOT / "bankDEV.log").open("a", encoding="utf-8")
             subprocess.Popen(
                 [java, "-cp", str(JAVA_DIR), "Main"],
                 cwd=str(ROOT),
                 stdin=subprocess.DEVNULL,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
+                stdout=arquivo_log,
+                stderr=subprocess.STDOUT,
                 creationflags=(getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0)
             )
             self.root.after(0, self.root.destroy)
 
+        except subprocess.CalledProcessError as exc:
+            detalhe = exc.stdout or str(exc)
+            message = "Falha ao preparar o bankDEV:\\n" + str(detalhe)
+            self.root.after(0, lambda: self.show_error(message))
         except Exception as exc:
             message = str(exc)
             self.root.after(0, lambda: self.show_error(message))

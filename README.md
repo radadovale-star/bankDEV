@@ -7,19 +7,20 @@ O bankDEV e um projeto educacional para praticar Java Swing, Python, JSON e inte
 ## Tecnologias
 
 - Java Swing: interface grafica.
-- Python: regras e operacoes da conta.
-- JSON: armazenamento local de usuarios e contas.
-- GitHub API: sincronizacao com o repositorio privado de dados.
+- Python: regras e operacoes das contas.
+- JSON: armazenamento dos usuarios e contas de teste.
+- GitHub API: sincronizacao experimental com o repositorio privado do servidor.
 
 ## Funcionalidades
 
 - Cadastro e login de usuarios.
-- Senhas armazenadas com hash PBKDF2.
-- Criacao automatica de conta.
+- Senhas armazenadas com hash PBKDF2 e salt individual.
+- Criacao automatica de contas.
 - Consulta de saldo.
 - Depositos e saques ficticios.
 - Transferencias entre usuarios (PIX simulado).
-- Sincronizacao dos arquivos JSON com o repositorio servidor.
+- Atualizacao dos JSON remotos antes de cada requisicao.
+- Envio das alteracoes ao repositorio servidor depois das operacoes.
 
 ## Como executar
 
@@ -29,7 +30,7 @@ Instale Python 3 e Java (JDK). Na pasta principal do projeto, instale as depende
 pip install -r requirements.txt
 ```
 
-Configure a variavel de ambiente `BANKDEV_GITHUB_TOKEN` com um token de acesso restrito ao repositorio privado `bankDEV_Servidor`, com permissao Contents: Read and write. O token nao deve ser enviado ao GitHub nem distribuido com o aplicativo.
+Configure a variavel de ambiente `BANKDEV_GITHUB_TOKEN` ou um arquivo `.env` local com acesso restrito ao repositorio privado `bankDEV_Servidor` e permissao Contents: Read and write. Nunca envie o token ao GitHub nem o distribua com o aplicativo.
 
 Compile e execute a partir da pasta principal:
 
@@ -38,7 +39,7 @@ javac Java/Main.java
 java -cp Java Main
 ```
 
-O Java inicia o Python automaticamente por meio de `Python/Src.py`. O executavel `python` precisa estar disponivel no PATH do Windows (ou `python3` no Linux).
+O Java inicia automaticamente `Python/Src.py` e troca mensagens com ele por JSON usando a entrada e a saida padrao. O comando `python` precisa estar disponivel no PATH do Windows (ou `python3` no Linux).
 
 ## Estrutura
 
@@ -55,9 +56,9 @@ bankDEV/
 |-- README.md
 ```
 
-## Observacao
+## Aviso
 
-Este projeto e apenas uma simulacao escolar. O recurso chamado PIX nao acessa o sistema financeiro nem realiza pagamentos reais. O GitHub e usado apenas como sincronizacao experimental de arquivos; nao e um banco de dados apropriado para dados financeiros reais ou uso simultaneo por varios clientes.
+Este projeto e apenas uma simulacao escolar. O recurso chamado PIX nao acessa o sistema financeiro nem realiza pagamentos reais. Use somente dados ficticios. O GitHub e usado como sincronizacao experimental de arquivos, nao como banco de dados transacional; operacoes simultaneas em varios computadores ainda podem gerar conflitos.
 
 ## Licenca
 

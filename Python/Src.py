@@ -285,59 +285,127 @@ def transferir_pix_simulado(usuario_id, destinatario_nome, valor):
 # SINCRONIZACAO COM O REPOSITORIO PRIVADO
 # =========================================================
 
+# Guarda o SHA recebido do GitHub para evitar sobrescrever
+# uma versao remota que mudou depois do download.
+SHAS_REMOTOS = {}
+
+
+def headers_github():
+    return {
+        "Authorization": f"Bearer {TOKEN}",
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28"
+    }
+
+
+def atualizar_arquivo_remoto(nome_arquivo):
+    """Baixa o JSON remoto e atualiza a copia local."""
+    if not TOKEN:
+        return True, "Modo local: token nao configurado."
+
+    url = f"{API_GITHUB}/{nome_arquivo}"
+
+    try:
+        resposta = requests.get(
+            url,
+            headers=headers_github(),
+            params={"ref": BRANCH},
+            timeout=20
+        )
+
+        if resposta.status_code == 404:
+            SHAS_REMOTOS[nome_arquivo] = None
+            return True, f"{nome_arquivo} ainda nao existe no servidor."
+
+        resposta.raise_for_status()
+        remoto = resposta.json()
+
+        if remoto.get("encoding") != "base64":
+            return False, f"Formato inesperado em {nome_arquivo}."
+
+        conteudo = base64.b64decode(remoto["content"]).decode("utf-8")
+        dados = json.loads(conteudo)
+
+        if not isinstance(dados, list):
+            return False, f"{nome_arquivo} remoto nao contem uma lista JSON."
+
+        salvar_json(nome_arquivo, dados)
+        SHAS_REMOTOS[nome_arquivo] = remoto["sha"]
+
+        return True, f"{nome_arquivo} baixado do servidor."
+
+    except (requests.RequestException, ValueError, KeyError) as erro:
+        return False, f"Falha ao baixar {nome_arquivo}: {erro}"
+
+
+def atualizar_dados_remotos():
+    """Atualiza os dois arquivos locais antes de cada operacao."""
+    if not TOKEN:
+        return True, "Token nao configurado; usando dados locais."
+
+    for nome_arquivo in (ARQUIVO_USUARIOS, ARQUIVO_CONTAS):
+        ok, mensagem = atualizar_arquivo_remoto(nome_arquivo)
+        if not ok:
+            return False, mensagem
+
+    return True, "Dados atualizados do servidor."
+
+
 def sincronizar_arquivo(nome_arquivo):
     if not TOKEN:
-        return False, "Token nao configurado; dados ficaram salvos localmente."
+        return True, "Token nao configurado; dados salvos somente localmente."
 
     caminho = PASTA_DADOS / nome_arquivo
     if not caminho.exists():
         return False, f"Arquivo local nao encontrado: {nome_arquivo}"
 
     conteudo = caminho.read_text(encoding="utf-8")
-    headers = {
-        "Authorization": f"Bearer {TOKEN}",
-        "Accept": "application/vnd.github+json",
-        "X-GitHub-Api-Version": "2022-11-28"
-    }
     url = f"{API_GITHUB}/{nome_arquivo}"
 
+    payload = {
+        "message": f"Atualiza {nome_arquivo} pelo bankDEV",
+        "content": base64.b64encode(conteudo.encode("utf-8")).decode("ascii"),
+        "branch": BRANCH
+    }
+
+    sha = SHAS_REMOTOS.get(nome_arquivo)
+    if sha:
+        payload["sha"] = sha
+
     try:
-        atual = requests.get(
-            url, headers=headers, params={"ref": BRANCH}, timeout=20
-        )
-
-        if atual.status_code == 200:
-            sha = atual.json()["sha"]
-        elif atual.status_code == 404:
-            sha = None
-        else:
-            atual.raise_for_status()
-
-        payload = {
-            "message": f"Atualiza {nome_arquivo} pelo bankDEV",
-            "content": base64.b64encode(conteudo.encode("utf-8")).decode("ascii"),
-            "branch": BRANCH
-        }
-        if sha:
-            payload["sha"] = sha
-
         resposta = requests.put(
-            url, headers=headers, json=payload, timeout=20
+            url,
+            headers=headers_github(),
+            json=payload,
+            timeout=20
         )
+
+        if resposta.status_code == 409:
+            return False, (
+                f"Conflito em {nome_arquivo}: o servidor mudou durante a "
+                "operacao. Atualize os dados e tente novamente."
+            )
+
         resposta.raise_for_status()
-        return True, f"{nome_arquivo} sincronizado."
+        resultado = resposta.json()
+        SHAS_REMOTOS[nome_arquivo] = resultado.get("content", {}).get("sha")
+
+        return True, f"{nome_arquivo} sincronizado com o GitHub."
 
     except requests.RequestException as erro:
-        return False, f"Falha ao sincronizar {nome_arquivo}: {erro}"
+        return False, f"Falha ao enviar {nome_arquivo}: {erro}"
 
 
 def sincronizar_github():
     mensagens = []
-    for nome in (ARQUIVO_USUARIOS, ARQUIVO_CONTAS):
-        ok, mensagem = sincronizar_arquivo(nome)
+
+    for nome_arquivo in (ARQUIVO_USUARIOS, ARQUIVO_CONTAS):
+        ok, mensagem = sincronizar_arquivo(nome_arquivo)
         mensagens.append(mensagem)
+
         if not ok:
             break
+
     return mensagens
 
 
@@ -447,6 +515,11 @@ def main():
         req = json.loads(linha)
         if not isinstance(req, dict):
             raise ValueError("A requisicao precisa ser um objeto JSON.")
+        ok, mensagem = atualizar_dados_remotos()
+        if not ok:
+            responder(False, mensagem)
+            return
+
         executar_requisicao(req)
     except Exception as erro:
         responder(False, f"Erro interno: {erro}")

@@ -72,11 +72,15 @@ jobs:
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           New-Item -ItemType Directory -Force build/installer | Out-Null
           & $iscc packaging/bankDEV.iss
-          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup (all users) failed with exit code $LASTEXITCODE" }
+          & $iscc packaging/bankDEV-user.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup (current user) failed with exit code $LASTEXITCODE" }
       - name: Upload installer
         uses: actions/upload-artifact@v4
         with:
           name: bankDEV-Windows-Setup
-          path: build/installer/bankDEV-Setup.exe
+          path: |
+            build/installer/bankDEV-Setup.exe
+            build/installer/bankDEV-Setup-Usuario.exe
           if-no-files-found: error
           retention-days: 30

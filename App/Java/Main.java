@@ -66,7 +66,7 @@ public class Main {
     private static Resultado chamarPython(String requisicao) {
         try {
             Path script = localizarProjeto();
-            Path projeto = script.getParent().getParent();
+            Path projeto = script.getParent().getParent().getParent();
             boolean windows = System.getProperty("os.name").toLowerCase().contains("win");
             Path pythonVenv = windows
                 ? projeto.resolve("Sistema").resolve("ambiente").resolve("Scripts").resolve("python.exe")

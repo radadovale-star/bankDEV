@@ -1,44 +1,27 @@
-<<<<<<< HEAD
-=======
 
->>>>>>> 5b326a7 (bb)
 import json
 import hashlib
 import secrets
 import hmac
-<<<<<<< HEAD
-=======
 import os
 import requests
->>>>>>> 5b326a7 (bb)
 
 from pathlib import Path
 from uuid import uuid4
 from decimal import Decimal, InvalidOperation
-<<<<<<< HEAD
-=======
 from dotenv import load_dotenv
->>>>>>> 5b326a7 (bb)
 
 
 # =====================================
 # CONFIGURACAO
 # =====================================
 
-<<<<<<< HEAD
-PASTA_DADOS = Path(__file__).resolve().parent.parent / "Dados"
-=======
 PASTA_PROJETO = Path(__file__).resolve().parent.parent
 PASTA_DADOS = PASTA_PROJETO / "Dados"
->>>>>>> 5b326a7 (bb)
 
 ARQUIVO_USUARIOS = "Users.json"
 ARQUIVO_CONTAS = "contas.json"
 
-<<<<<<< HEAD
-PASTA_DADOS.mkdir(parents=True, exist_ok=True)
-
-=======
 REPOSITORIO = "radadovale-star/bankDEV_Servidor"
 BRANCH = "main"
 
@@ -50,7 +33,6 @@ TOKEN = os.getenv("BANKDEV_GITHUB_TOKEN")
 
 API_GITHUB = f"https://api.github.com/repos/{REPOSITORIO}/contents"
 
->>>>>>> 5b326a7 (bb)
 
 # =====================================
 # SISTEMA JSON
@@ -72,13 +54,7 @@ def carregar_json(nome_arquivo):
         return dados
 
     except (json.JSONDecodeError, ValueError) as erro:
-<<<<<<< HEAD
-        raise ValueError(
-            f"Erro ao carregar {nome_arquivo}: {erro}"
-        )
-=======
         raise ValueError(f"Erro em {nome_arquivo}: {erro}")
->>>>>>> 5b326a7 (bb)
 
 
 def salvar_json(nome_arquivo, dados):
@@ -129,20 +105,6 @@ def salvar_usuarios(usuarios):
 
 def cadastrar_usuario(nome, senha):
     usuarios = carregar_usuarios()
-<<<<<<< HEAD
-
-    nome = nome.strip()
-
-    if not nome:
-        return False, "O nome nao pode ficar vazio."
-
-    if len(senha) < 8:
-        return False, "A senha precisa ter pelo menos 8 caracteres."
-
-    for usuario in usuarios:
-        if usuario["nome"].casefold() == nome.casefold():
-            return False, "Esse nome ja esta cadastrado."
-=======
     nome = nome.strip()
 
     if not nome:
@@ -154,7 +116,6 @@ def cadastrar_usuario(nome, senha):
     for usuario in usuarios:
         if usuario["nome"].casefold() == nome.casefold():
             return False, "Usuario ja cadastrado."
->>>>>>> 5b326a7 (bb)
 
     salt, senha_hash = gerar_hash(senha)
 
@@ -170,11 +131,7 @@ def cadastrar_usuario(nome, senha):
 
     criar_conta(novo_usuario["id"])
 
-<<<<<<< HEAD
-    return True, "Usuario cadastrado com sucesso!"
-=======
     return True, "Usuario cadastrado!"
->>>>>>> 5b326a7 (bb)
 
 
 def autenticar_usuario(nome, senha):
@@ -253,12 +210,7 @@ def converter_centavos(valor):
 
 
 def formatar_saldo(centavos):
-<<<<<<< HEAD
-    saldo = Decimal(centavos) / 100
-    return f"R$ {saldo:.2f}"
-=======
     return f"R$ {Decimal(centavos) / 100:.2f}"
->>>>>>> 5b326a7 (bb)
 
 
 def depositar(usuario_id, valor):
@@ -273,10 +225,6 @@ def depositar(usuario_id, valor):
         if conta["usuario_id"] == usuario_id:
             conta["saldo_centavos"] += centavos
             salvar_contas(contas)
-<<<<<<< HEAD
-
-=======
->>>>>>> 5b326a7 (bb)
             return True, "Deposito realizado!"
 
     return False, "Conta nao encontrada."
@@ -305,8 +253,6 @@ def sacar(usuario_id, valor):
 
 
 # =====================================
-<<<<<<< HEAD
-=======
 # GITHUB
 # =====================================
 
@@ -385,7 +331,6 @@ def sincronizar_github():
 
 
 # =====================================
->>>>>>> 5b326a7 (bb)
 # TESTE
 # =====================================
 
@@ -396,10 +341,6 @@ if __name__ == "__main__":
     usuarios = carregar_usuarios()
     contas = carregar_contas()
 
-<<<<<<< HEAD
-    print("Usuarios cadastrados:", len(usuarios))
-    print("Contas existentes:", len(contas))
-=======
     print("Usuarios:", len(usuarios))
     print("Contas:", len(contas))
 
@@ -407,4 +348,3 @@ if __name__ == "__main__":
 
     for sucesso, mensagem in sincronizar_github():
         print(mensagem)
->>>>>>> 5b326a7 (bb)

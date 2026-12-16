@@ -19,27 +19,31 @@ O bankDEV e um projeto educacional para praticar Java Swing, Python, JSON e inte
 - Consulta de saldo.
 - Depositos e saques ficticios.
 - Transferencias entre usuarios (PIX simulado).
-- Atualizacao dos JSON remotos antes de cada requisicao.
-- Envio das alteracoes ao repositorio servidor depois das operacoes.
+- Sincronizacao dos arquivos JSON com o repositorio privado.
 
-## Como executar
+## Como abrir
 
-Instale Python 3 e Java (JDK). Na pasta principal do projeto, instale as dependencias:
+No Windows, de dois cliques em **main.pyw** para abrir o bankDEV sem deixar uma janela de terminal aberta.
 
-```powershell
-pip install -r requirements.txt
+O inicializador:
+1. Cria um ambiente Python isolado em `.venv`.
+2. Instala automaticamente as bibliotecas de `requirements.txt`, se estiverem faltando.
+3. Compila o Java quando necessario.
+4. Abre a interface grafica.
+
+Tambem e possivel iniciar com `python main.py`. Na primeira execucao, e necessario ter **Python 3** e **Java JDK** instalados. O Python e necessario para executar o inicializador; o JDK inclui o compilador `javac`.
+
+## Sincronizacao com o servidor
+
+O repositorio remoto e `radadovale-star/bankDEV_Servidor`. Para sincronizar, configure o token localmente em um arquivo `.env` na pasta principal do projeto:
+
+```env
+BANKDEV_GITHUB_TOKEN=COLE_SEU_TOKEN_AQUI
 ```
 
-Configure a variavel de ambiente `BANKDEV_GITHUB_TOKEN` ou um arquivo `.env` local com acesso restrito ao repositorio privado `bankDEV_Servidor` e permissao Contents: Read and write. Nunca envie o token ao GitHub nem o distribua com o aplicativo.
+O token precisa ter permissao **Contents: Read and write** no repositorio privado. Nunca coloque o token diretamente no codigo, em arquivos enviados ao GitHub ou em uma distribuicao publica do aplicativo.
 
-Compile e execute a partir da pasta principal:
-
-```powershell
-javac Java/Main.java
-java -cp Java Main
-```
-
-O Java inicia automaticamente `Python/Src.py` e troca mensagens com ele por JSON usando a entrada e a saida padrao. O comando `python` precisa estar disponivel no PATH do Windows (ou `python3` no Linux).
+Se o token estiver ausente, o programa informa que esta trabalhando apenas com os dados locais. Se o GitHub recusar o acesso, a mensagem agora diferencia token invalido, falta de permissao e repositorio inacessivel.
 
 ## Estrutura
 
@@ -52,8 +56,9 @@ bankDEV/
 |   |-- Main.java
 |-- Python/
 |   |-- Src.py
+|-- main.py
+|-- main.pyw
 |-- requirements.txt
-|-- README.md
 ```
 
 ## Aviso

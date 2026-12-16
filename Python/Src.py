@@ -1,20 +1,21 @@
-
-import json
+import base64
 import hashlib
-import secrets
 import hmac
+import json
 import os
-import requests
-
+import secrets
+import sys
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from uuid import uuid4
-from decimal import Decimal, InvalidOperation
+
+import requests
 from dotenv import load_dotenv
 
 
-# =====================================
+# =========================================================
 # CONFIGURACAO
-# =====================================
+# =========================================================
 
 PASTA_PROJETO = Path(__file__).resolve().parent.parent
 PASTA_DADOS = PASTA_PROJETO / "Dados"
@@ -24,19 +25,16 @@ ARQUIVO_CONTAS = "contas.json"
 
 REPOSITORIO = "radadovale-star/bankDEV_Servidor"
 BRANCH = "main"
-
-PASTA_DADOS.mkdir(parents=True, exist_ok=True)
-
-load_dotenv(PASTA_PROJETO / ".env")
-
-TOKEN = os.getenv("BANKDEV_GITHUB_TOKEN")
-
 API_GITHUB = f"https://api.github.com/repos/{REPOSITORIO}/contents"
 
+PASTA_DADOS.mkdir(parents=True, exist_ok=True)
+load_dotenv(PASTA_PROJETO / ".env")
+TOKEN = os.getenv("BANKDEV_GITHUB_TOKEN")
 
-# =====================================
-# SISTEMA JSON
-# =====================================
+
+# =========================================================
+# JSON LOCAL
+# =========================================================
 
 def carregar_json(nome_arquivo):
     caminho = PASTA_DADOS / nome_arquivo
@@ -45,31 +43,46 @@ def carregar_json(nome_arquivo):
         return []
 
     try:
-        with open(caminho, "r", encoding="utf-8") as arquivo:
+        with caminho.open("r", encoding="utf-8") as arquivo:
             dados = json.load(arquivo)
+    except json.JSONDecodeError as erro:
+        raise ValueError(f"{nome_arquivo} esta com JSON invalido: {erro}")
 
-        if not isinstance(dados, list):
-            raise ValueError("O JSON precisa conter uma lista.")
+    if not isinstance(dados, list):
+        raise ValueError(f"{nome_arquivo} precisa conter uma lista.")
 
-        return dados
-
-    except (json.JSONDecodeError, ValueError) as erro:
-        raise ValueError(f"Erro em {nome_arquivo}: {erro}")
+    return dados
 
 
 def salvar_json(nome_arquivo, dados):
     caminho = PASTA_DADOS / nome_arquivo
-    temporario = caminho.with_suffix(".tmp")
+    temporario = caminho.with_suffix(caminho.suffix + ".tmp")
 
-    with open(temporario, "w", encoding="utf-8") as arquivo:
+    with temporario.open("w", encoding="utf-8") as arquivo:
         json.dump(dados, arquivo, indent=4, ensure_ascii=False)
 
     temporario.replace(caminho)
 
 
-# =====================================
+def carregar_usuarios():
+    return carregar_json(ARQUIVO_USUARIOS)
+
+
+def salvar_usuarios(usuarios):
+    salvar_json(ARQUIVO_USUARIOS, usuarios)
+
+
+def carregar_contas():
+    return carregar_json(ARQUIVO_CONTAS)
+
+
+def salvar_contas(contas):
+    salvar_json(ARQUIVO_CONTAS, contas)
+
+
+# =========================================================
 # SENHAS
-# =====================================
+# =========================================================
 
 def gerar_hash(senha, salt=None):
     if salt is None:
@@ -81,41 +94,57 @@ def gerar_hash(senha, salt=None):
         bytes.fromhex(salt),
         600000
     )
-
     return salt, resultado.hex()
 
 
 def verificar_senha(senha, salt, hash_salvo):
-    _, hash_calculado = gerar_hash(senha, salt)
-
-    return hmac.compare_digest(hash_calculado, hash_salvo)
-
-
-# =====================================
-# USUARIOS
-# =====================================
-
-def carregar_usuarios():
-    return carregar_json(ARQUIVO_USUARIOS)
+    _, calculado = gerar_hash(senha, salt)
+    return hmac.compare_digest(calculado, hash_salvo)
 
 
-def salvar_usuarios(usuarios):
-    salvar_json(ARQUIVO_USUARIOS, usuarios)
+# =========================================================
+# USUARIOS E CONTAS
+# =========================================================
+
+def criar_conta(usuario_id):
+    contas = carregar_contas()
+
+    conta = {
+        "id": str(uuid4()),
+        "usuario_id": usuario_id,
+        "saldo_centavos": 0
+    }
+
+    contas.append(conta)
+    salvar_contas(contas)
+    return conta
+
+
+def consultar_conta(usuario_id):
+    for conta in carregar_contas():
+        if conta.get("usuario_id") == usuario_id:
+            return conta
+    return None
 
 
 def cadastrar_usuario(nome, senha):
-    usuarios = carregar_usuarios()
-    nome = nome.strip()
+    nome = str(nome).strip()
+    senha = str(senha)
 
     if not nome:
-        return False, "Nome vazio."
+        return False, "Digite um nome de usuario.", None
+
+    if len(nome) > 40:
+        return False, "O nome pode ter no maximo 40 caracteres.", None
 
     if len(senha) < 8:
-        return False, "A senha precisa ter 8 caracteres."
+        return False, "A senha precisa ter pelo menos 8 caracteres.", None
+
+    usuarios = carregar_usuarios()
 
     for usuario in usuarios:
-        if usuario["nome"].casefold() == nome.casefold():
-            return False, "Usuario ja cadastrado."
+        if usuario.get("nome", "").casefold() == nome.casefold():
+            return False, "Esse usuario ja existe.", None
 
     salt, senha_hash = gerar_hash(senha)
 
@@ -128,223 +157,276 @@ def cadastrar_usuario(nome, senha):
 
     usuarios.append(novo_usuario)
     salvar_usuarios(usuarios)
-
     criar_conta(novo_usuario["id"])
 
-    return True, "Usuario cadastrado!"
+    return True, "Conta criada com sucesso!", novo_usuario
 
 
 def autenticar_usuario(nome, senha):
-    usuarios = carregar_usuarios()
+    nome = str(nome).strip()
 
-    for usuario in usuarios:
-        if usuario["nome"].casefold() == nome.strip().casefold():
-
+    for usuario in carregar_usuarios():
+        if usuario.get("nome", "").casefold() == nome.casefold():
             if verificar_senha(
-                senha,
+                str(senha),
                 usuario["senha_salt"],
                 usuario["senha_hash"]
             ):
                 return usuario
-
             return None
 
     return None
 
 
-# =====================================
-# CONTAS
-# =====================================
-
-def carregar_contas():
-    return carregar_json(ARQUIVO_CONTAS)
-
-
-def salvar_contas(contas):
-    salvar_json(ARQUIVO_CONTAS, contas)
-
-
-def criar_conta(usuario_id):
-    contas = carregar_contas()
-
-    nova_conta = {
-        "id": str(uuid4()),
-        "usuario_id": usuario_id,
-        "saldo_centavos": 0
-    }
-
-    contas.append(nova_conta)
-    salvar_contas(contas)
-
-    return nova_conta
-
-
-def consultar_conta(usuario_id):
-    contas = carregar_contas()
-
-    for conta in contas:
-        if conta["usuario_id"] == usuario_id:
-            return conta
-
-    return None
-
-
-# =====================================
-# DINHEIRO
-# =====================================
+# =========================================================
+# SALDO E OPERACOES SIMULADAS
+# =========================================================
 
 def converter_centavos(valor):
     try:
-        valor = Decimal(str(valor))
-
-        if not valor.is_finite() or valor <= 0:
+        numero = Decimal(str(valor).replace(",", "."))
+        if not numero.is_finite() or numero <= 0:
             return None
-
-        if valor != valor.quantize(Decimal("0.01")):
+        if numero != numero.quantize(Decimal("0.01")):
             return None
-
-        return int(valor * 100)
-
+        return int(numero * 100)
     except (InvalidOperation, ValueError):
         return None
 
 
 def formatar_saldo(centavos):
-    return f"R$ {Decimal(centavos) / 100:.2f}"
+    return f"R$ {Decimal(centavos) / 100:.2f}".replace(".", ",")
+
+
+def consultar_saldo(usuario_id):
+    conta = consultar_conta(usuario_id)
+    return None if conta is None else conta["saldo_centavos"]
 
 
 def depositar(usuario_id, valor):
     centavos = converter_centavos(valor)
-
     if centavos is None:
-        return False, "Valor invalido."
+        return False, "Informe um valor positivo com no maximo duas casas decimais."
 
     contas = carregar_contas()
-
     for conta in contas:
-        if conta["usuario_id"] == usuario_id:
+        if conta.get("usuario_id") == usuario_id:
             conta["saldo_centavos"] += centavos
             salvar_contas(contas)
-            return True, "Deposito realizado!"
+            return True, "Deposito de simulacao realizado."
 
     return False, "Conta nao encontrada."
 
 
-def sacar(usuario_id, valor):
+def transferir_pix_simulado(usuario_id, destinatario_nome, valor):
     centavos = converter_centavos(valor)
-
     if centavos is None:
-        return False, "Valor invalido."
+        return False, "Informe um valor positivo com no maximo duas casas decimais."
+
+    destinatario_nome = str(destinatario_nome).strip()
+    if not destinatario_nome:
+        return False, "Informe o usuario que vai receber."
+
+    usuarios = carregar_usuarios()
+    destinatario = next(
+        (u for u in usuarios
+         if u.get("nome", "").casefold() == destinatario_nome.casefold()),
+        None
+    )
+
+    if destinatario is None:
+        return False, "Usuario destinatario nao encontrado."
+
+    if destinatario["id"] == usuario_id:
+        return False, "Voce nao pode transferir para sua propria conta."
 
     contas = carregar_contas()
+    origem = next(
+        (c for c in contas if c.get("usuario_id") == usuario_id),
+        None
+    )
+    destino = next(
+        (c for c in contas if c.get("usuario_id") == destinatario["id"]),
+        None
+    )
 
-    for conta in contas:
-        if conta["usuario_id"] == usuario_id:
+    if origem is None or destino is None:
+        return False, "Conta de origem ou destino nao encontrada."
 
-            if conta["saldo_centavos"] < centavos:
-                return False, "Saldo insuficiente."
+    if origem["saldo_centavos"] < centavos:
+        return False, "Saldo insuficiente."
 
-            conta["saldo_centavos"] -= centavos
-            salvar_contas(contas)
+    # Atualiza as duas contas e grava o arquivo uma unica vez.
+    origem["saldo_centavos"] -= centavos
+    destino["saldo_centavos"] += centavos
+    salvar_contas(contas)
 
-            return True, "Saque realizado!"
-
-    return False, "Conta nao encontrada."
+    return True, f"Transferencia simulada enviada para {destinatario['nome']}."
 
 
-# =====================================
-# GITHUB
-# =====================================
+# =========================================================
+# SINCRONIZACAO COM O REPOSITORIO PRIVADO
+# =========================================================
 
 def sincronizar_arquivo(nome_arquivo):
     if not TOKEN:
-        return False, "Token do GitHub nao configurado."
+        return False, "Token nao configurado; dados ficaram salvos localmente."
 
     caminho = PASTA_DADOS / nome_arquivo
-
     if not caminho.exists():
-        return False, f"Arquivo {nome_arquivo} nao encontrado."
+        return False, f"Arquivo local nao encontrado: {nome_arquivo}"
 
-    with open(caminho, "r", encoding="utf-8") as arquivo:
-        conteudo = arquivo.read()
-
+    conteudo = caminho.read_text(encoding="utf-8")
     headers = {
         "Authorization": f"Bearer {TOKEN}",
         "Accept": "application/vnd.github+json",
         "X-GitHub-Api-Version": "2022-11-28"
     }
-
     url = f"{API_GITHUB}/{nome_arquivo}"
 
     try:
-        resposta = requests.get(
-            url,
-            headers=headers,
-            params={"ref": BRANCH},
-            timeout=20
+        atual = requests.get(
+            url, headers=headers, params={"ref": BRANCH}, timeout=20
         )
 
-        if resposta.status_code == 200:
-            sha = resposta.json()["sha"]
-
-        elif resposta.status_code == 404:
+        if atual.status_code == 200:
+            sha = atual.json()["sha"]
+        elif atual.status_code == 404:
             sha = None
-
         else:
-            resposta.raise_for_status()
+            atual.raise_for_status()
 
-        dados = {
-            "message": f"Atualizando {nome_arquivo} pelo bankDEV",
-            "content": conteudo,
+        payload = {
+            "message": f"Atualiza {nome_arquivo} pelo bankDEV",
+            "content": base64.b64encode(conteudo.encode("utf-8")).decode("ascii"),
             "branch": BRANCH
         }
-
         if sha:
-            dados["sha"] = sha
+            payload["sha"] = sha
 
         resposta = requests.put(
-            url,
-            headers=headers,
-            json=dados,
-            timeout=20
+            url, headers=headers, json=payload, timeout=20
         )
-
         resposta.raise_for_status()
-
-        return True, f"{nome_arquivo} enviado ao GitHub!"
+        return True, f"{nome_arquivo} sincronizado."
 
     except requests.RequestException as erro:
-        return False, f"Erro no GitHub: {erro}"
+        return False, f"Falha ao sincronizar {nome_arquivo}: {erro}"
 
 
 def sincronizar_github():
-    resultados = []
-
-    for nome in [ARQUIVO_USUARIOS, ARQUIVO_CONTAS]:
-        sucesso, mensagem = sincronizar_arquivo(nome)
-        resultados.append((sucesso, mensagem))
-
-        if not sucesso:
+    mensagens = []
+    for nome in (ARQUIVO_USUARIOS, ARQUIVO_CONTAS):
+        ok, mensagem = sincronizar_arquivo(nome)
+        mensagens.append(mensagem)
+        if not ok:
             break
+    return mensagens
 
-    return resultados
+
+def mensagem_pos_operacao():
+    mensagens = sincronizar_github()
+    return " ".join(mensagens)
 
 
-# =====================================
-# TESTE
-# =====================================
+# =========================================================
+# PROTOCOLO JAVA <-> PYTHON
+# O Java envia uma linha JSON pela entrada padrao.
+# O Python responde em 5 linhas: status e campos em Base64.
+# =========================================================
+
+def codificar(texto):
+    return base64.b64encode(str(texto).encode("utf-8")).decode("ascii")
+
+
+def responder(ok, mensagem, usuario=None, saldo=None):
+    usuario = usuario or {}
+    linhas = [
+        "OK" if ok else "ERRO",
+        codificar(mensagem),
+        codificar(usuario.get("id", "")),
+        codificar(usuario.get("nome", "")),
+        "" if saldo is None else str(int(saldo))
+    ]
+    sys.stdout.write("\n".join(linhas) + "\n")
+    sys.stdout.flush()
+
+
+def executar_requisicao(req):
+    acao = req.get("acao")
+
+    if acao == "cadastrar":
+        ok, mensagem, usuario = cadastrar_usuario(
+            req.get("nome", ""), req.get("senha", "")
+        )
+        if not ok:
+            responder(False, mensagem)
+            return
+
+        complemento = mensagem_pos_operacao()
+        responder(True, f"{mensagem} {complemento}", usuario, 0)
+        return
+
+    if acao == "login":
+        usuario = autenticar_usuario(
+            req.get("nome", ""), req.get("senha", "")
+        )
+        if usuario is None:
+            responder(False, "Usuario ou senha incorretos.")
+            return
+
+        saldo = consultar_saldo(usuario["id"])
+        if saldo is None:
+            responder(False, "A conta deste usuario nao foi encontrada.")
+            return
+
+        responder(True, "Login realizado.", usuario, saldo)
+        return
+
+    usuario_id = str(req.get("usuario_id", ""))
+
+    if acao == "saldo":
+        saldo = consultar_saldo(usuario_id)
+        if saldo is None:
+            responder(False, "Conta nao encontrada.")
+        else:
+            responder(True, "Saldo atualizado.", saldo=saldo)
+        return
+
+    if acao == "depositar":
+        ok, mensagem = depositar(usuario_id, req.get("valor", ""))
+        if ok:
+            mensagem += " " + mensagem_pos_operacao()
+        responder(ok, mensagem, saldo=consultar_saldo(usuario_id))
+        return
+
+    if acao == "pix":
+        ok, mensagem = transferir_pix_simulado(
+            usuario_id,
+            req.get("destinatario", ""),
+            req.get("valor", "")
+        )
+        if ok:
+            mensagem += " " + mensagem_pos_operacao()
+        responder(ok, mensagem, saldo=consultar_saldo(usuario_id))
+        return
+
+    responder(False, "Acao desconhecida.")
+
+
+def main():
+    try:
+        linha = sys.stdin.readline()
+        if not linha:
+            responder(False, "Nenhuma requisicao recebida.")
+            return
+        req = json.loads(linha)
+        if not isinstance(req, dict):
+            raise ValueError("A requisicao precisa ser um objeto JSON.")
+        executar_requisicao(req)
+    except Exception as erro:
+        responder(False, f"Erro interno: {erro}")
+
 
 if __name__ == "__main__":
-
-    print("=== bankDEV ===")
-
-    usuarios = carregar_usuarios()
-    contas = carregar_contas()
-
-    print("Usuarios:", len(usuarios))
-    print("Contas:", len(contas))
-
-    print("\nSincronizando com GitHub...")
-
-    for sucesso, mensagem in sincronizar_github():
-        print(mensagem)
+    main()

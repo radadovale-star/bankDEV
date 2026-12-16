@@ -315,42 +315,139 @@ public class Main {
     }
 
     private static JPanel criarPainelConta() {
-        JPanel painel = formulario("Minha conta");
+        // Tela principal: somente a apresentação visual foi modernizada.
+        JPanel painel = new JPanel(new BorderLayout(0, 18));
+        painel.setBackground(new Color(12, 20, 36));
+        painel.setBorder(BorderFactory.createEmptyBorder(24, 26, 20, 26));
 
-        saudacao = new JLabel("Ola!");
-        saudacao.setAlignmentX(Component.CENTER_ALIGNMENT);
-        saudacao.setFont(new Font("SansSerif", Font.PLAIN, 18));
+        // Cabeçalho
+        JPanel cabecalho = new JPanel(new BorderLayout());
+        cabecalho.setOpaque(false);
 
-        JLabel legenda = new JLabel("Saldo disponivel");
-        legenda.setAlignmentX(Component.CENTER_ALIGNMENT);
+        JPanel marca = new JPanel();
+        marca.setOpaque(false);
+        marca.setLayout(new BoxLayout(marca, BoxLayout.Y_AXIS));
+
+        JLabel logo = new JLabel("bankDEV");
+        logo.setForeground(new Color(244, 247, 255));
+        logo.setFont(new Font("SansSerif", Font.BOLD, 25));
+
+        JLabel descricao = new JLabel("PAINEL DA CONTA");
+        descricao.setForeground(new Color(139, 158, 188));
+        descricao.setFont(new Font("SansSerif", Font.BOLD, 10));
+
+        marca.add(logo);
+        marca.add(Box.createVerticalStrut(3));
+        marca.add(descricao);
+
+        saudacao = new JLabel("Olá!");
+        saudacao.setForeground(new Color(205, 216, 235));
+        saudacao.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        saudacao.setHorizontalAlignment(SwingConstants.RIGHT);
+
+        cabecalho.add(marca, BorderLayout.WEST);
+        cabecalho.add(saudacao, BorderLayout.EAST);
+        painel.add(cabecalho, BorderLayout.NORTH);
+
+        // Cartão de saldo
+        JPanel centro = new JPanel();
+        centro.setOpaque(false);
+        centro.setLayout(new BoxLayout(centro, BoxLayout.Y_AXIS));
+
+        JPanel cartaoSaldo = new JPanel();
+        cartaoSaldo.setBackground(new Color(32, 91, 166));
+        cartaoSaldo.setLayout(new BoxLayout(cartaoSaldo, BoxLayout.Y_AXIS));
+        cartaoSaldo.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(new Color(65, 125, 204), 1),
+            BorderFactory.createEmptyBorder(20, 22, 20, 22)
+        ));
+        cartaoSaldo.setAlignmentX(Component.LEFT_ALIGNMENT);
+        cartaoSaldo.setMaximumSize(new Dimension(Integer.MAX_VALUE, 145));
+
+        JLabel legenda = new JLabel("SALDO DISPONÍVEL");
+        legenda.setForeground(new Color(211, 228, 250));
+        legenda.setFont(new Font("SansSerif", Font.BOLD, 11));
 
         saldoLabel = new JLabel("R$ 0,00");
-        saldoLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+        saldoLabel.setForeground(Color.WHITE);
         saldoLabel.setFont(new Font("SansSerif", Font.BOLD, 32));
 
-        painel.add(saudacao);
-        painel.add(Box.createVerticalStrut(34));
-        painel.add(legenda);
-        painel.add(Box.createVerticalStrut(8));
-        painel.add(saldoLabel);
-        painel.add(Box.createVerticalStrut(35));
+        JLabel aviso = new JLabel("Saldo da sua conta de demonstração");
+        aviso.setForeground(new Color(211, 228, 250));
+        aviso.setFont(new Font("SansSerif", Font.PLAIN, 11));
 
-        JButton pix = botao("PIX (transferencia simulada)");
-        JButton deposito = botao("Depositar (simulacao)");
-        JButton saque = botao("Sacar (simulacao)");
-        JButton atualizar = botao("Atualizar saldo");
-        JButton sair = botao("Sair da conta");
+        cartaoSaldo.add(legenda);
+        cartaoSaldo.add(Box.createVerticalStrut(9));
+        cartaoSaldo.add(saldoLabel);
+        cartaoSaldo.add(Box.createVerticalStrut(5));
+        cartaoSaldo.add(aviso);
 
-        painel.add(pix);
-        painel.add(Box.createVerticalStrut(10));
-        painel.add(deposito);
-        painel.add(Box.createVerticalStrut(10));
-        painel.add(saque);
-        painel.add(Box.createVerticalStrut(10));
-        painel.add(atualizar);
-        painel.add(Box.createVerticalStrut(10));
-        painel.add(sair);
+        JLabel tituloAcoes = new JLabel("AÇÕES RÁPIDAS");
+        tituloAcoes.setForeground(new Color(226, 234, 247));
+        tituloAcoes.setFont(new Font("SansSerif", Font.BOLD, 11));
+        tituloAcoes.setAlignmentX(Component.LEFT_ALIGNMENT);
 
+        centro.add(cartaoSaldo);
+        centro.add(Box.createVerticalStrut(22));
+        centro.add(tituloAcoes);
+        centro.add(Box.createVerticalStrut(10));
+
+        JPanel acoes = new JPanel(new GridLayout(2, 2, 10, 10));
+        acoes.setOpaque(false);
+        acoes.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JButton pix = new JButton("PIX");
+        JButton deposito = new JButton("Depositar");
+        JButton saque = new JButton("Sacar");
+        JButton atualizar = new JButton("Atualizar saldo");
+
+        JButton[] botoes = {pix, deposito, saque, atualizar};
+        Color[] fundos = {
+            new Color(31, 112, 196),
+            new Color(28, 125, 104),
+            new Color(150, 75, 83),
+            new Color(42, 57, 80)
+        };
+
+        for (int i = 0; i < botoes.length; i++) {
+            JButton botao = botoes[i];
+            botao.setFont(new Font("SansSerif", Font.BOLD, 13));
+            botao.setForeground(Color.WHITE);
+            botao.setBackground(fundos[i]);
+            botao.setOpaque(true);
+            botao.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(255, 255, 255, 25)),
+                BorderFactory.createEmptyBorder(13, 8, 13, 8)
+            ));
+            botao.setFocusPainted(false);
+            botao.setCursor(new Cursor(Cursor.HAND_CURSOR));
+            acoes.add(botao);
+        }
+
+        centro.add(acoes);
+        painel.add(centro, BorderLayout.CENTER);
+
+        // Rodapé
+        JPanel rodape = new JPanel(new BorderLayout());
+        rodape.setOpaque(false);
+
+        JLabel nota = new JLabel("Ambiente de simulação");
+        nota.setForeground(new Color(119, 139, 168));
+        nota.setFont(new Font("SansSerif", Font.PLAIN, 10));
+
+        JButton sair = new JButton("Sair da conta");
+        sair.setForeground(new Color(224, 232, 245));
+        sair.setBackground(new Color(28, 39, 58));
+        sair.setFont(new Font("SansSerif", Font.BOLD, 11));
+        sair.setBorder(BorderFactory.createEmptyBorder(8, 13, 8, 13));
+        sair.setFocusPainted(false);
+        sair.setCursor(new Cursor(Cursor.HAND_CURSOR));
+
+        rodape.add(nota, BorderLayout.WEST);
+        rodape.add(sair, BorderLayout.EAST);
+        painel.add(rodape, BorderLayout.SOUTH);
+
+        // Mantém as mesmas operações e chamadas ao Python.
         pix.addActionListener(e -> realizarPix());
         deposito.addActionListener(e -> realizarDeposito());
         saque.addActionListener(e -> realizarSaque());

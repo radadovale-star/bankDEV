@@ -1,24 +1,56 @@
+<<<<<<< HEAD
+=======
+
+>>>>>>> 5b326a7 (bb)
 import json
 import hashlib
 import secrets
 import hmac
+<<<<<<< HEAD
+=======
+import os
+import requests
+>>>>>>> 5b326a7 (bb)
 
 from pathlib import Path
 from uuid import uuid4
 from decimal import Decimal, InvalidOperation
+<<<<<<< HEAD
+=======
+from dotenv import load_dotenv
+>>>>>>> 5b326a7 (bb)
 
 
 # =====================================
 # CONFIGURACAO
 # =====================================
 
+<<<<<<< HEAD
 PASTA_DADOS = Path(__file__).resolve().parent.parent / "Dados"
+=======
+PASTA_PROJETO = Path(__file__).resolve().parent.parent
+PASTA_DADOS = PASTA_PROJETO / "Dados"
+>>>>>>> 5b326a7 (bb)
 
 ARQUIVO_USUARIOS = "Users.json"
 ARQUIVO_CONTAS = "contas.json"
 
+<<<<<<< HEAD
 PASTA_DADOS.mkdir(parents=True, exist_ok=True)
 
+=======
+REPOSITORIO = "radadovale-star/bankDEV_Servidor"
+BRANCH = "main"
+
+PASTA_DADOS.mkdir(parents=True, exist_ok=True)
+
+load_dotenv(PASTA_PROJETO / ".env")
+
+TOKEN = os.getenv("BANKDEV_GITHUB_TOKEN")
+
+API_GITHUB = f"https://api.github.com/repos/{REPOSITORIO}/contents"
+
+>>>>>>> 5b326a7 (bb)
 
 # =====================================
 # SISTEMA JSON
@@ -40,9 +72,13 @@ def carregar_json(nome_arquivo):
         return dados
 
     except (json.JSONDecodeError, ValueError) as erro:
+<<<<<<< HEAD
         raise ValueError(
             f"Erro ao carregar {nome_arquivo}: {erro}"
         )
+=======
+        raise ValueError(f"Erro em {nome_arquivo}: {erro}")
+>>>>>>> 5b326a7 (bb)
 
 
 def salvar_json(nome_arquivo, dados):
@@ -93,6 +129,7 @@ def salvar_usuarios(usuarios):
 
 def cadastrar_usuario(nome, senha):
     usuarios = carregar_usuarios()
+<<<<<<< HEAD
 
     nome = nome.strip()
 
@@ -105,6 +142,19 @@ def cadastrar_usuario(nome, senha):
     for usuario in usuarios:
         if usuario["nome"].casefold() == nome.casefold():
             return False, "Esse nome ja esta cadastrado."
+=======
+    nome = nome.strip()
+
+    if not nome:
+        return False, "Nome vazio."
+
+    if len(senha) < 8:
+        return False, "A senha precisa ter 8 caracteres."
+
+    for usuario in usuarios:
+        if usuario["nome"].casefold() == nome.casefold():
+            return False, "Usuario ja cadastrado."
+>>>>>>> 5b326a7 (bb)
 
     salt, senha_hash = gerar_hash(senha)
 
@@ -120,7 +170,11 @@ def cadastrar_usuario(nome, senha):
 
     criar_conta(novo_usuario["id"])
 
+<<<<<<< HEAD
     return True, "Usuario cadastrado com sucesso!"
+=======
+    return True, "Usuario cadastrado!"
+>>>>>>> 5b326a7 (bb)
 
 
 def autenticar_usuario(nome, senha):
@@ -199,8 +253,12 @@ def converter_centavos(valor):
 
 
 def formatar_saldo(centavos):
+<<<<<<< HEAD
     saldo = Decimal(centavos) / 100
     return f"R$ {saldo:.2f}"
+=======
+    return f"R$ {Decimal(centavos) / 100:.2f}"
+>>>>>>> 5b326a7 (bb)
 
 
 def depositar(usuario_id, valor):
@@ -215,7 +273,10 @@ def depositar(usuario_id, valor):
         if conta["usuario_id"] == usuario_id:
             conta["saldo_centavos"] += centavos
             salvar_contas(contas)
+<<<<<<< HEAD
 
+=======
+>>>>>>> 5b326a7 (bb)
             return True, "Deposito realizado!"
 
     return False, "Conta nao encontrada."
@@ -244,6 +305,87 @@ def sacar(usuario_id, valor):
 
 
 # =====================================
+<<<<<<< HEAD
+=======
+# GITHUB
+# =====================================
+
+def sincronizar_arquivo(nome_arquivo):
+    if not TOKEN:
+        return False, "Token do GitHub nao configurado."
+
+    caminho = PASTA_DADOS / nome_arquivo
+
+    if not caminho.exists():
+        return False, f"Arquivo {nome_arquivo} nao encontrado."
+
+    with open(caminho, "r", encoding="utf-8") as arquivo:
+        conteudo = arquivo.read()
+
+    headers = {
+        "Authorization": f"Bearer {TOKEN}",
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28"
+    }
+
+    url = f"{API_GITHUB}/{nome_arquivo}"
+
+    try:
+        resposta = requests.get(
+            url,
+            headers=headers,
+            params={"ref": BRANCH},
+            timeout=20
+        )
+
+        if resposta.status_code == 200:
+            sha = resposta.json()["sha"]
+
+        elif resposta.status_code == 404:
+            sha = None
+
+        else:
+            resposta.raise_for_status()
+
+        dados = {
+            "message": f"Atualizando {nome_arquivo} pelo bankDEV",
+            "content": conteudo,
+            "branch": BRANCH
+        }
+
+        if sha:
+            dados["sha"] = sha
+
+        resposta = requests.put(
+            url,
+            headers=headers,
+            json=dados,
+            timeout=20
+        )
+
+        resposta.raise_for_status()
+
+        return True, f"{nome_arquivo} enviado ao GitHub!"
+
+    except requests.RequestException as erro:
+        return False, f"Erro no GitHub: {erro}"
+
+
+def sincronizar_github():
+    resultados = []
+
+    for nome in [ARQUIVO_USUARIOS, ARQUIVO_CONTAS]:
+        sucesso, mensagem = sincronizar_arquivo(nome)
+        resultados.append((sucesso, mensagem))
+
+        if not sucesso:
+            break
+
+    return resultados
+
+
+# =====================================
+>>>>>>> 5b326a7 (bb)
 # TESTE
 # =====================================
 
@@ -254,5 +396,15 @@ if __name__ == "__main__":
     usuarios = carregar_usuarios()
     contas = carregar_contas()
 
+<<<<<<< HEAD
     print("Usuarios cadastrados:", len(usuarios))
     print("Contas existentes:", len(contas))
+=======
+    print("Usuarios:", len(usuarios))
+    print("Contas:", len(contas))
+
+    print("\nSincronizando com GitHub...")
+
+    for sucesso, mensagem in sincronizar_github():
+        print(mensagem)
+>>>>>>> 5b326a7 (bb)

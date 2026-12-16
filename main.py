@@ -9,10 +9,15 @@ from pathlib import Path
 import venv
 
 ROOT = Path(__file__).resolve().parent
-REQ = ROOT / "requirements.txt"
-JAVA_DIR = ROOT / "Java"
+APP_DIR = ROOT / "App"
+JAVA_DIR = APP_DIR / "Java"
+PYTHON_DIR = APP_DIR / "Python"
+CONFIG_DIR = ROOT / "Config"
+SISTEMA_DIR = ROOT / "Sistema"
+REQ = CONFIG_DIR / "requirements.txt"
 JAVA_SOURCE = JAVA_DIR / "Main.java"
-VENV_DIR = ROOT / ".venv"
+VENV_DIR = SISTEMA_DIR / "ambiente"
+LOG_DIR = SISTEMA_DIR / "logs"
 
 
 def python_venv():
@@ -56,7 +61,7 @@ class Launcher:
         try:
             self.root.after(0, lambda: self.update("Verificando Python..."))
             if not REQ.exists():
-                raise RuntimeError("Nao encontrei requirements.txt na pasta do projeto.")
+                raise RuntimeError("Nao encontrei Config/requirements.txt.")
 
             if not VENV_DIR.exists():
                 self.root.after(0, lambda: self.update("Criando ambiente do aplicativo..."))
@@ -78,7 +83,7 @@ class Launcher:
                 )
 
             if not JAVA_SOURCE.exists():
-                raise RuntimeError("Nao encontrei Java/Main.java.")
+                raise RuntimeError("Nao encontrei App/Java/Main.java.")
 
             class_file = JAVA_DIR / "Main.class"
             javac = shutil.which("javac")
@@ -93,7 +98,7 @@ class Launcher:
                         "O Java JDK nao foi encontrado. Instale um JDK (que inclui javac) e abra o bankDEV novamente."
                     )
                 self.root.after(0, lambda: self.update("Preparando a interface Java..."))
-                self.run([javac, "-encoding", "UTF-8", str(JAVA_SOURCE)],
+                self.run([javac, "-encoding", "UTF-8", "-d", str(JAVA_DIR), str(JAVA_SOURCE)],
                          cwd=str(ROOT), stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
 
             java = shutil.which("javaw") if os.name == "nt" else shutil.which("java")
@@ -103,7 +108,8 @@ class Launcher:
                 raise RuntimeError("O Java nao foi encontrado. Instale um JRE ou JDK.")
 
             self.root.after(0, lambda: self.update("Abrindo o bankDEV...", "Tudo pronto."))
-            arquivo_log = (ROOT / "bankDEV.log").open("a", encoding="utf-8")
+            LOG_DIR.mkdir(parents=True, exist_ok=True)
+            arquivo_log = (LOG_DIR / "bankDEV.log").open("a", encoding="utf-8")
             subprocess.Popen(
                 [java, "-cp", str(JAVA_DIR), "Main"],
                 cwd=str(ROOT),

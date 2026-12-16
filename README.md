@@ -23,11 +23,11 @@ O bankDEV e um projeto educacional para praticar Java Swing, Python, JSON e inte
 
 ## Como abrir
 
-No Windows, de dois cliques em **main.pyw** para abrir o bankDEV sem deixar uma janela de terminal aberta.
+No Windows, execute **main.py** para iniciar o aplicativo. O inicializador prepara o ambiente Python, instala as dependencias e compila a interface Java quando necessario.
 
 O inicializador:
-1. Cria um ambiente Python isolado em `.venv`.
-2. Instala automaticamente as bibliotecas de `requirements.txt`, se estiverem faltando.
+1. Cria um ambiente Python isolado em `Sistema/ambiente`.
+2. Instala automaticamente as bibliotecas de `Config/requirements.txt`, se estiverem faltando.
 3. Compila o Java quando necessario.
 4. Abre a interface grafica.
 
@@ -35,7 +35,7 @@ Tambem e possivel iniciar com `python main.py`. Na primeira execucao, e necessar
 
 ## Sincronizacao com o servidor
 
-O repositorio remoto e `radadovale-star/bankDEV_Servidor`. Para sincronizar, configure o token localmente em um arquivo `.env` na pasta principal do projeto:
+O repositorio remoto e `radadovale-star/bankDEV_Servidor`. Para sincronizar, configure o token localmente em um arquivo `Dados/.env`:
 
 ```env
 BANKDEV_GITHUB_TOKEN=COLE_SEU_TOKEN_AQUI
@@ -49,16 +49,23 @@ Se o token estiver ausente, o programa informa que esta trabalhando apenas com o
 
 ```text
 bankDEV/
+|-- main.py                 # ponto de entrada
+|-- App/
+|   |-- Java/Main.java      # interface grafica
+|   |-- Python/Src.py       # logica e sincronizacao
+|-- Config/
+|   |-- requirements.txt
+|   |-- .env.example
 |-- Dados/
 |   |-- Users.json
 |   |-- contas.json
-|-- Java/
-|   |-- Main.java
-|-- Python/
-|   |-- Src.py
-|-- main.py
-|-- main.pyw
-|-- requirements.txt
+|   |-- .env                # token local, nao versionar
+|-- Sistema/
+|   |-- ambiente/           # criado automaticamente
+|   |-- logs/               # logs do aplicativo
+|-- README.md
+|-- LICENSE
+|-- .gitignore
 ```
 
 ## Aviso

@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - "App/**"
+      - "SenhaGIT.py"
       - "Config/requirements.txt"
       - "packaging/**"
       - ".github/workflows/build-windows.yml"
@@ -55,6 +56,11 @@ jobs:
           image.save("packaging/bankDEV.ico", format="ICO", sizes=[(16,16),(32,32),(48,48),(64,64),(128,128),(256,256)])
           '@ | Set-Content -Encoding utf8 build/make_icon.py
           python build/make_icon.py
+      - name: Package SenhaGIT
+        shell: pwsh
+        run: |
+          python -m PyInstaller --noconfirm --clean --onefile --windowed --name SenhaGIT --icon packaging/bankDEV.ico --distpath build/input SenhaGIT.py
+          if (!(Test-Path build/input/SenhaGIT.exe)) { throw "SenhaGIT.exe was not generated" }
       - name: Build self-contained Java app image
         shell: pwsh
         run: |

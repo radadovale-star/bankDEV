@@ -24,11 +24,14 @@ WizardStyle=modern
 Source: "..\build\app-image\bankDEV\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Tasks]
-Name: "desktopicon"; Description: "Criar atalho na área de trabalho"; GroupDescription: "Atalhos:"
+Name: "desktopicon"; Description: "Criar atalho do bankDEV na área de trabalho"; GroupDescription: "Atalhos:"
+Name: "senhagitdesktop"; Description: "Criar atalho da SenhaGIT na área de trabalho"; GroupDescription: "Atalhos:"
 
 [Icons]
 Name: "{autoprograms}\bankDEV"; Filename: "{app}\{#MyAppExeName}"
 Name: "{autodesktop}\bankDEV"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
+Name: "{autoprograms}\SenhaGIT - bankDEV"; Filename: "{app}\SenhaGIT.exe"
+Name: "{autodesktop}\SenhaGIT - bankDEV"; Filename: "{app}\SenhaGIT.exe"; Tasks: senhagitdesktop
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "Abrir bankDEV"; Flags: nowait postinstall skipifsilent

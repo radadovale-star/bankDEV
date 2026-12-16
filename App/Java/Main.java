@@ -76,13 +76,13 @@ public class Main {
             }
             StringBuilder texto = new StringBuilder();
             try (BufferedReader leitor = new BufferedReader(new InputStreamReader(processo.getInputStream(), StandardCharsets.UTF_8))) {
-                String linha; while ((linha = leitor.readLine()) != null) { if (texto.length() > 0) texto.append("\\n"); texto.append(linha); }
+                String linha; while ((linha = leitor.readLine()) != null) { if (texto.length() > 0) texto.append('\n'); texto.append(linha); }
             }
             if (!processo.waitFor(45, java.util.concurrent.TimeUnit.SECONDS)) {
                 processo.destroyForcibly(); return new Resultado(false, "O Python demorou demais para responder.", "", "", 0);
             }
-            String[] partes = texto.toString().split("\\\\R", -1);
-            if (partes.length < 5) return new Resultado(false, "Resposta inesperada do Python.\\n" + texto, "", "", 0);
+            String[] partes = texto.toString().split("\\R", -1);
+            if (partes.length < 5) return new Resultado(false, "Resposta inesperada do Python.\n" + texto, "", "", 0);
             boolean ok = partes[0].equals("OK");
             String mensagem = decodificar(partes[1]);
             String id = decodificar(partes[2]);

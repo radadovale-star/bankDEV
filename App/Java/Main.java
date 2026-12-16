@@ -39,99 +39,60 @@ public class Main {
                     .replace("\t", "\\t");
     }
 
-    private static Path localizarProjeto() throws Exception {
-        Path local = Paths.get(
-            Main.class.getProtectionDomain().getCodeSource().getLocation().toURI()
-        ).toAbsolutePath();
-
-        if (Files.isRegularFile(local)) {
-            local = local.getParent();
-        }
-
-        if (local.getFileName() != null &&
-            local.getFileName().toString().equalsIgnoreCase("Java")) {
-            local = local.getParent(); // App
-        }
-
-        Path projeto = local.getParent();
-        Path script = projeto.resolve("App").resolve("Python").resolve("Src.py");
-        if (!Files.exists(script)) {
-            throw new FileNotFoundException(
-                "Nao encontrei App/Python/Src.py em: " + script
-            );
-        }
-        return script;
+    private static Path pastaDados() throws IOException {
+        String appData = System.getenv("APPDATA");
+        Path base = appData != null && !appData.isBlank()
+            ? Paths.get(appData, "bankDEV", "Dados")
+            : Paths.get(System.getProperty("user.home"), ".bankDEV", "Dados");
+        Files.createDirectories(base);
+        return base;
     }
 
     private static Resultado chamarPython(String requisicao) {
         try {
-            Path script = localizarProjeto();
-            Path projeto = script.getParent().getParent().getParent();
-            boolean windows = System.getProperty("os.name").toLowerCase().contains("win");
-            Path pythonVenv = windows
-                ? projeto.resolve("Sistema").resolve("ambiente").resolve("Scripts").resolve("python.exe")
-                : projeto.resolve("Sistema").resolve("ambiente").resolve("bin").resolve("python");
-
-            String python;
-            if (Files.exists(pythonVenv)) {
-                python = pythonVenv.toString();
+            Path local = Paths.get(Main.class.getProtectionDomain().getCodeSource().getLocation().toURI()).toAbsolutePath();
+            if (Files.isRegularFile(local)) local = local.getParent();
+            Path pythonEmpacotado = local.resolve("python-runtime").resolve("bankdev-python").resolve("bankdev-python.exe");
+            ProcessBuilder construtor;
+            if (Files.exists(pythonEmpacotado)) {
+                construtor = new ProcessBuilder(pythonEmpacotado.toString());
             } else {
-                python = windows ? "python" : "python3";
+                Path projeto = local;
+                if (local.getFileName() != null && local.getFileName().toString().equalsIgnoreCase("Java")) projeto = local.getParent().getParent();
+                Path script = projeto.resolve("App").resolve("Python").resolve("Src.py");
+                if (!Files.exists(script)) return new Resultado(false, "Runtime Python ou App/Python/Src.py não encontrado.", "", "", 0);
+                boolean windows = System.getProperty("os.name").toLowerCase().contains("win");
+                Path venv = windows ? projeto.resolve("Sistema/ambiente/Scripts/python.exe") : projeto.resolve("Sistema/ambiente/bin/python");
+                String python = Files.exists(venv) ? venv.toString() : (windows ? "python" : "python3");
+                construtor = new ProcessBuilder(python, script.toString());
+                construtor.directory(projeto.toFile());
             }
-
-            ProcessBuilder construtor = new ProcessBuilder(
-                python, script.toString()
-            );
-            construtor.directory(projeto.toFile());
+            Path dados = pastaDados();
+            construtor.environment().put("BANKDEV_DATA_DIR", dados.toString());
+            construtor.directory(dados.toFile());
             Process processo = construtor.start();
-
-            try (BufferedWriter entrada = new BufferedWriter(
-                    new OutputStreamWriter(
-                        processo.getOutputStream(), StandardCharsets.UTF_8))) {
-                entrada.write(requisicao);
-                entrada.newLine();
+            try (BufferedWriter entrada = new BufferedWriter(new OutputStreamWriter(processo.getOutputStream(), StandardCharsets.UTF_8))) {
+                entrada.write(requisicao); entrada.newLine();
             }
-
-            String saida;
-            try (BufferedReader leitor = new BufferedReader(
-                    new InputStreamReader(
-                        processo.getInputStream(), StandardCharsets.UTF_8))) {
-                StringBuilder texto = new StringBuilder();
-                String linha;
-                while ((linha = leitor.readLine()) != null) {
-                    if (texto.length() > 0) texto.append("\n");
-                    texto.append(linha);
-                }
-                saida = texto.toString();
+            StringBuilder texto = new StringBuilder();
+            try (BufferedReader leitor = new BufferedReader(new InputStreamReader(processo.getInputStream(), StandardCharsets.UTF_8))) {
+                String linha; while ((linha = leitor.readLine()) != null) { if (texto.length() > 0) texto.append("\\n"); texto.append(linha); }
             }
-
-            if (!processo.waitFor(30, java.util.concurrent.TimeUnit.SECONDS)) {
-                processo.destroyForcibly();
-                return new Resultado(false, "O Python demorou demais para responder.", "", "", 0);
+            if (!processo.waitFor(45, java.util.concurrent.TimeUnit.SECONDS)) {
+                processo.destroyForcibly(); return new Resultado(false, "O Python demorou demais para responder.", "", "", 0);
             }
-
-            String[] partes = saida.split("\\R", -1);
-            if (partes.length < 5) {
-                return new Resultado(false,
-                    "Resposta inesperada do Python. Verifique Python e as bibliotecas instaladas.\n" + saida,
-                    "", "", 0);
-            }
-
+            String[] partes = texto.toString().split("\\\\R", -1);
+            if (partes.length < 5) return new Resultado(false, "Resposta inesperada do Python.\\n" + texto, "", "", 0);
             boolean ok = partes[0].equals("OK");
             String mensagem = decodificar(partes[1]);
             String id = decodificar(partes[2]);
             String nome = decodificar(partes[3]);
             long saldo = partes[4].isBlank() ? 0 : Long.parseLong(partes[4]);
-
             return new Resultado(ok, mensagem, id, nome, saldo);
-
         } catch (Exception erro) {
-            return new Resultado(false,
-                "Nao foi possivel iniciar o Python: " + erro.getMessage(),
-                "", "", 0);
+            return new Resultado(false, "Não foi possível iniciar o Python: " + erro.getMessage(), "", "", 0);
         }
     }
-
     private static String decodificar(String texto) {
         try {
             return new String(Base64.getDecoder().decode(texto), StandardCharsets.UTF_8);

@@ -17,3 +17,8 @@ __pycache__/
 # Editor
 .vscode/
 .idea/
+
+# Compatibilidade com instalacoes antigas
+.venv/
+bankDEV.log
+*.log

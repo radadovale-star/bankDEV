@@ -65,8 +65,18 @@ public class Main {
     private static Resultado chamarPython(String requisicao) {
         try {
             Path script = localizarProjeto();
-            String python = System.getProperty("os.name").toLowerCase().contains("win")
-                ? "python" : "python3";
+            Path projeto = script.getParent().getParent();
+            boolean windows = System.getProperty("os.name").toLowerCase().contains("win");
+            Path pythonVenv = windows
+                ? projeto.resolve(".venv").resolve("Scripts").resolve("python.exe")
+                : projeto.resolve(".venv").resolve("bin").resolve("python");
+
+            String python;
+            if (Files.exists(pythonVenv)) {
+                python = pythonVenv.toString();
+            } else {
+                python = windows ? "python" : "python3";
+            }
 
             ProcessBuilder construtor = new ProcessBuilder(
                 python, script.toString()

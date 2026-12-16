@@ -1,3 +1,4 @@
+# Builds the standard installer and the no-admin per-user installer.
 name: Build bankDEV for Windows
 
 on:

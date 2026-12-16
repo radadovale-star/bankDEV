@@ -218,6 +218,23 @@ def depositar(usuario_id, valor):
     return False, "Conta nao encontrada."
 
 
+def sacar(usuario_id, valor):
+    centavos = converter_centavos(valor)
+    if centavos is None:
+        return False, "Informe um valor positivo com no maximo duas casas decimais."
+
+    contas = carregar_contas()
+    for conta in contas:
+        if conta.get("usuario_id") == usuario_id:
+            if conta["saldo_centavos"] < centavos:
+                return False, "Saldo insuficiente."
+            conta["saldo_centavos"] -= centavos
+            salvar_contas(contas)
+            return True, "Saque de simulacao realizado."
+
+    return False, "Conta nao encontrada."
+
+
 def transferir_pix_simulado(usuario_id, destinatario_nome, valor):
     centavos = converter_centavos(valor)
     if centavos is None:
@@ -395,6 +412,13 @@ def executar_requisicao(req):
 
     if acao == "depositar":
         ok, mensagem = depositar(usuario_id, req.get("valor", ""))
+        if ok:
+            mensagem += " " + mensagem_pos_operacao()
+        responder(ok, mensagem, saldo=consultar_saldo(usuario_id))
+        return
+
+    if acao == "sacar":
+        ok, mensagem = sacar(usuario_id, req.get("valor", ""))
         if ok:
             mensagem += " " + mensagem_pos_operacao()
         responder(ok, mensagem, saldo=consultar_saldo(usuario_id))

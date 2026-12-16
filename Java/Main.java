@@ -327,6 +327,7 @@ public class Main {
 
         JButton pix = botao("PIX (transferencia simulada)");
         JButton deposito = botao("Depositar (simulacao)");
+        JButton saque = botao("Sacar (simulacao)");
         JButton atualizar = botao("Atualizar saldo");
         JButton sair = botao("Sair da conta");
 
@@ -334,12 +335,15 @@ public class Main {
         painel.add(Box.createVerticalStrut(10));
         painel.add(deposito);
         painel.add(Box.createVerticalStrut(10));
+        painel.add(saque);
+        painel.add(Box.createVerticalStrut(10));
         painel.add(atualizar);
         painel.add(Box.createVerticalStrut(10));
         painel.add(sair);
 
         pix.addActionListener(e -> realizarPix());
         deposito.addActionListener(e -> realizarDeposito());
+        saque.addActionListener(e -> realizarSaque());
         atualizar.addActionListener(e -> atualizarSaldo());
         sair.addActionListener(e -> {
             usuarioId = null;
@@ -388,6 +392,23 @@ public class Main {
 
         Resultado r = chamarPython(
             requisicao("depositar", "", "", usuarioId, "", valor)
+        );
+
+        mostrarMensagem(
+            r.mensagem,
+            r.ok ? JOptionPane.INFORMATION_MESSAGE : JOptionPane.ERROR_MESSAGE
+        );
+        if (r.ok) saldoLabel.setText(dinheiro(r.saldoCentavos));
+    }
+
+    private static void realizarSaque() {
+        String valor = JOptionPane.showInputDialog(
+            janela, "Valor para saque ficticio (ex.: 25,00):"
+        );
+        if (valor == null || valor.isBlank()) return;
+
+        Resultado r = chamarPython(
+            requisicao("sacar", "", "", usuarioId, "", valor)
         );
 
         mostrarMensagem(

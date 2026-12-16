@@ -28,7 +28,11 @@ BRANCH = "main"
 API_GITHUB = f"https://api.github.com/repos/{REPOSITORIO}/contents"
 
 PASTA_DADOS.mkdir(parents=True, exist_ok=True)
+
+# Aceita o .env na raiz do projeto ou, por compatibilidade, em Dados/.
+# O arquivo da raiz tem prioridade. Nenhum token deve ser versionado no Git.
 load_dotenv(PASTA_PROJETO / ".env")
+load_dotenv(PASTA_DADOS / ".env", override=False)
 TOKEN = os.getenv("BANKDEV_GITHUB_TOKEN")
 
 

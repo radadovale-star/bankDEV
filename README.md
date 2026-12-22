@@ -1,79 +1,64 @@
 # bankDEV
 
-**Banco virtual ficticio desenvolvido por Rada.**
+**Banco virtual fictício desenvolvido por Rada.**
 
-O bankDEV e um projeto educacional para praticar Java Swing, Python, JSON e integracao com GitHub.
+Aplicativo desktop escrito em Python 3 com interface PySide6.
 
 ## Tecnologias
 
-- Java Swing: interface grafica.
-- Python: regras e operacoes das contas.
-- JSON: armazenamento dos usuarios e contas de teste.
-- GitHub API: sincronizacao experimental com o repositorio privado do servidor.
+- Python 3.12
+- PySide6 (interface gráfica)
+- JSON (armazenamento local)
+- GitHub API (sincronização opcional com o repositório privado)
 
 ## Funcionalidades
 
-- Cadastro e login de usuarios.
-- Senhas armazenadas com hash PBKDF2 e salt individual.
-- Criacao automatica de contas.
+- Cadastro e login de usuários.
+- Senhas armazenadas com PBKDF2-HMAC-SHA256 e salt individual.
+- Criação automática de contas.
 - Consulta de saldo.
-- Depositos e saques ficticios.
-- Transferencias entre usuarios (PIX simulado).
-- Sincronizacao dos arquivos JSON com o repositorio privado.
+- Depósitos e saques fictícios.
+- Transferências entre usuários (PIX simulado).
+- Sincronização opcional com `radadovale-star/bankDEV_Servidor`.
 
-## Como abrir
+## Executável Windows
 
-**Versao Windows:** baixe `bankDEV-Setup.exe` nos artefatos da ultima execucao bem-sucedida do workflow **Build bankDEV for Windows** (GitHub → Actions). O instalador inclui o runtime Java e o worker Python com suas dependencias; nao exige Java ou Python previamente instalados.
+A cada atualização na branch `main`, o GitHub Actions compila os executáveis:
 
-**Modo desenvolvimento:** execute `main.py` para iniciar o aplicativo. O inicializador prepara o ambiente Python, instala as dependencias e compila a interface Java quando necessario.
+1. Abra **Actions → Build bankDEV for Windows**.
+2. Entre na execução mais recente concluída com sucesso.
+3. Baixe o artefato **bankDEV-Windows**.
+4. Extraia `bankDEV.exe` e execute. O Python não precisa estar instalado.
 
-O inicializador:
-1. Cria um ambiente Python isolado em `Sistema/ambiente`.
-2. Instala automaticamente as bibliotecas de `Config/requirements.txt`, se estiverem faltando.
-3. Compila o Java quando necessario.
-4. Abre a interface grafica.
+O artefato também inclui `SenhaGIT.exe`, utilitário para configurar o token local.
 
-Tambem e possivel iniciar com `python main.py`. Na primeira execucao, e necessario ter **Python 3** e **Java JDK** instalados. O Python e necessario para executar o inicializador; o JDK inclui o compilador `javac`.
+## Desenvolvimento
 
-## Sincronizacao com o servidor
+Requer Python 3.12 ou superior.
 
-O repositorio remoto e `radadovale-star/bankDEV_Servidor`. Para sincronizar, configure o token localmente em um arquivo `Dados/.env`:
+```powershell
+python -m venv .venv
+.venv\\Scripts\\Activate.ps1
+python -m pip install -r Config/requirements.txt
+python main.py
+```
+
+## Sincronização
+
+Configure o token em `Dados/.env`:
 
 ```env
 BANKDEV_GITHUB_TOKEN=COLE_SEU_TOKEN_AQUI
 ```
 
-O token precisa ter permissao **Contents: Read and write** no repositorio privado. Na versao instalada, guarde-o em `%APPDATA%/bankDEV/Dados/.env`. No modo desenvolvimento, use `Dados/.env`. Nunca coloque o token diretamente no codigo, em arquivos enviados ao GitHub ou dentro do instalador.
+O token precisa de permissão **Contents: Read and write** no repositório privado. Na versão instalada, os dados e o arquivo `.env` ficam em `%APPDATA%/bankDEV/Dados`. Nunca coloque tokens reais no código ou no GitHub.
 
-Se o token estiver ausente, o programa informa que esta trabalhando apenas com os dados locais. Se o GitHub recusar o acesso, a mensagem agora diferencia token invalido, falta de permissao e repositorio inacessivel.
-
-## Estrutura
-
-```text
-bankDEV/
-|-- main.py                 # ponto de entrada
-|-- App/
-|   |-- Java/Main.java      # interface grafica
-|   |-- Python/Src.py       # logica e sincronizacao
-|-- Config/
-|   |-- requirements.txt
-|   |-- .env.example
-|-- Dados/
-|   |-- Users.json
-|   |-- contas.json
-|   |-- .env                # token local, nao versionar
-|-- Sistema/
-|   |-- ambiente/           # criado automaticamente
-|   |-- logs/               # logs do aplicativo
-|-- README.md
-|-- LICENSE
-|-- .gitignore
-```
+Sem token, o aplicativo funciona em modo local.
 
 ## Aviso
 
-Este projeto e apenas uma simulacao escolar. O recurso chamado PIX nao acessa o sistema financeiro nem realiza pagamentos reais. Use somente dados ficticios. O GitHub e usado como sincronizacao experimental de arquivos, nao como banco de dados transacional; operacoes simultaneas em varios computadores ainda podem gerar conflitos.
+Este projeto é uma simulação educacional. O recurso chamado PIX não acessa o sistema financeiro nem realiza pagamentos reais. Use somente dados fictícios. O GitHub é usado como sincronização experimental de arquivos JSON, não como banco de dados transacional; operações simultâneas podem gerar conflitos.
 
-## Licenca
+## Licença
 
 GNU General Public License v3.0 (GPL-3.0).

@@ -221,6 +221,8 @@ class BankWindow(QMainWindow):
             self.register_name.text(), self.register_password.text()
         )
         self.register_password.clear()
+        if ok:
+            message = f"{message} {banco.mensagem_pos_operacao()}"
         self.show_result(ok, message)
         if ok:
             self.register_name.clear()

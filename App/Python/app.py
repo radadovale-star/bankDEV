@@ -12,7 +12,7 @@ from PySide6.QtWidgets import (
     QPushButton, QStackedWidget, QVBoxLayout, QWidget
 )
 
-import Src as banco
+from . import Src as banco
 
 
 APP_NAME = "bankDEV"

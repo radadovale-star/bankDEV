@@ -1,4 +1,3 @@
-# Builds the standard installer and the no-admin per-user installer.
 name: Build bankDEV for Windows
 
 on:
@@ -6,10 +5,10 @@ on:
   push:
     branches: [main]
     paths:
-      - "App/**"
+      - "App/Python/**"
+      - "main.py"
       - "SenhaGIT.py"
       - "Config/requirements.txt"
-      - "packaging/**"
       - ".github/workflows/build-windows.yml"
 
 permissions:
@@ -20,70 +19,27 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-        name: Checkout
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "21"
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Package Python worker
-        shell: pwsh
+          cache: pip
+          cache-dependency-path: Config/requirements.txt
+      - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r Config/requirements.txt pyinstaller
-          New-Item -ItemType Directory -Force build/input | Out-Null
-          python -m PyInstaller --noconfirm --clean --onedir --console --name bankdev-python --distpath build/python-dist App/Python/Src.py
-          New-Item -ItemType Directory -Force build/input/python-runtime | Out-Null
-          Copy-Item -Path build/python-dist/bankdev-python/* -Destination build/input/python-runtime -Recurse -Force
-          if (!(Test-Path build/input/python-runtime/bankdev-python.exe)) { throw "Python runtime executable was not placed at the expected path" }
-      - name: Compile Java
-        shell: pwsh
+      - name: Build bankDEV.exe
         run: |
-          New-Item -ItemType Directory -Force build/classes | Out-Null
-          javac -encoding UTF-8 -d build/classes App/Java/Main.java
-          jar --create --file build/input/bankDEV.jar --main-class Main -C build/classes .
-      - name: Create application icon
-        shell: pwsh
+          python -m PyInstaller --noconfirm --clean --onefile --windowed --name bankDEV --collect-all PySide6 --hidden-import requests --hidden-import dotenv --distpath build main.py
+      - name: Build SenhaGIT.exe
         run: |
-          python -m pip install pillow
-          @'
-          from PIL import Image, ImageDraw
-          image = Image.new("RGBA", (256, 256), (15, 29, 50, 255))
-          draw = ImageDraw.Draw(image)
-          draw.rounded_rectangle((14, 14, 242, 242), radius=46, fill=(29, 91, 158, 255))
-          draw.rounded_rectangle((48, 62, 208, 194), radius=18, outline=(255,255,255,255), width=10)
-          draw.line((48, 106, 208, 106), fill=(255,255,255,255), width=9)
-          draw.ellipse((166, 144, 187, 165), fill=(255,255,255,255))
-          image.save("packaging/bankDEV.ico", format="ICO", sizes=[(16,16),(32,32),(48,48),(64,64),(128,128),(256,256)])
-          '@ | Set-Content -Encoding utf8 build/make_icon.py
-          python build/make_icon.py
-      - name: Package SenhaGIT
-        shell: pwsh
-        run: |
-          python -m PyInstaller --noconfirm --clean --onefile --windowed --name SenhaGIT --icon packaging/bankDEV.ico --distpath build/input SenhaGIT.py
-          if (!(Test-Path build/input/SenhaGIT.exe)) { throw "SenhaGIT.exe was not generated" }
-      - name: Build self-contained Java app image
-        shell: pwsh
-        run: |
-          jpackage --type app-image --name bankDEV --input build/input --main-jar bankDEV.jar --main-class Main --dest build/app-image --app-version 1.0.0 --vendor "Rada" --icon packaging/bankDEV.ico
-      - name: Build Windows installer
-        shell: pwsh
-        run: |
-          choco install innosetup --no-progress -y
-          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
-          New-Item -ItemType Directory -Force build/installer | Out-Null
-          & $iscc packaging/bankDEV.iss
-          if ($LASTEXITCODE -ne 0) { throw "Inno Setup (all users) failed with exit code $LASTEXITCODE" }
-          & $iscc packaging/bankDEV-user.iss
-          if ($LASTEXITCODE -ne 0) { throw "Inno Setup (current user) failed with exit code $LASTEXITCODE" }
-      - name: Upload installer
+          python -m PyInstaller --noconfirm --clean --onefile --windowed --name SenhaGIT --collect-all PySide6 --distpath build SenhaGIT.py
+      - name: Upload executables
         uses: actions/upload-artifact@v4
         with:
-          name: bankDEV-Windows-Setup
+          name: bankDEV-Windows
           path: |
-            build/installer/bankDEV-Setup.exe
-            build/installer/bankDEV-Setup-Usuario.exe
+            build/bankDEV.exe
+            build/SenhaGIT.exe
           if-no-files-found: error
           retention-days: 30
